@@ -1,0 +1,8 @@
+/.bundle/
+/vendor/bundle/
+/Gemfile.lock
+*.gem
+/.idea/
+/.vscode/
+.env
+.DS_Store

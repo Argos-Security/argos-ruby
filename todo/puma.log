@@ -1,0 +1,41 @@
+Puma starting in single mode...
+* Puma version: 8.0.1 ("Into the Arena")
+* Ruby version: ruby 3.4.8 (2025-12-17 revision 995b59f666) +PRISM [x86_64-linux]
+*  Min threads: 0
+*  Max threads: 5
+*  Environment: development
+*          PID: 504579
+bundler: failed to load command: rackup (/home/essam/bin/rackup)
+/home/essam/.local/share/gem/ruby/gems/puma-8.0.1/lib/puma/binder.rb:344:in 'TCPServer#initialize': Address already in use - bind(2) for "127.0.0.1" port 3001 (Errno::EADDRINUSE)
+	from /home/essam/.local/share/gem/ruby/gems/puma-8.0.1/lib/puma/binder.rb:344:in 'IO.new'
+	from /home/essam/.local/share/gem/ruby/gems/puma-8.0.1/lib/puma/binder.rb:344:in 'Puma::Binder#add_tcp_listener'
+	from /home/essam/.local/share/gem/ruby/gems/puma-8.0.1/lib/puma/binder.rb:338:in 'block in Puma::Binder#add_tcp_listener'
+	from /home/essam/.local/share/gem/ruby/gems/puma-8.0.1/lib/puma/binder.rb:337:in 'Array#each'
+	from /home/essam/.local/share/gem/ruby/gems/puma-8.0.1/lib/puma/binder.rb:337:in 'Puma::Binder#add_tcp_listener'
+	from /home/essam/.local/share/gem/ruby/gems/puma-8.0.1/lib/puma/binder.rb:173:in 'block in Puma::Binder#parse'
+	from /home/essam/.local/share/gem/ruby/gems/puma-8.0.1/lib/puma/binder.rb:156:in 'Array#each'
+	from /home/essam/.local/share/gem/ruby/gems/puma-8.0.1/lib/puma/binder.rb:156:in 'Puma::Binder#parse'
+	from /home/essam/.local/share/gem/ruby/gems/puma-8.0.1/lib/puma/runner.rb:166:in 'Puma::Runner#load_and_bind'
+	from /home/essam/.local/share/gem/ruby/gems/puma-8.0.1/lib/puma/single.rb:44:in 'Puma::Single#run'
+	from /home/essam/.local/share/gem/ruby/gems/puma-8.0.1/lib/puma/launcher.rb:208:in 'Puma::Launcher#run'
+	from /home/essam/.local/share/gem/ruby/gems/puma-8.0.1/lib/rack/handler/puma.rb:79:in 'Puma::RackHandler#run'
+	from /home/essam/.local/share/gem/ruby/gems/rackup-2.3.1/lib/rackup/server.rb:341:in 'Rackup::Server#start'
+	from /home/essam/.local/share/gem/ruby/gems/rackup-2.3.1/lib/rackup/server.rb:182:in 'Rackup::Server.start'
+	from /home/essam/.local/share/gem/ruby/gems/rackup-2.3.1/bin/rackup:5:in '<top (required)>'
+	from /home/essam/bin/rackup:25:in 'Kernel#load'
+	from /home/essam/bin/rackup:25:in '<top (required)>'
+	from /usr/share/gems/gems/bundler-2.6.9/lib/bundler/cli/exec.rb:59:in 'Kernel.load'
+	from /usr/share/gems/gems/bundler-2.6.9/lib/bundler/cli/exec.rb:59:in 'Bundler::CLI::Exec#kernel_load'
+	from /usr/share/gems/gems/bundler-2.6.9/lib/bundler/cli/exec.rb:23:in 'Bundler::CLI::Exec#run'
+	from /usr/share/gems/gems/bundler-2.6.9/lib/bundler/cli.rb:452:in 'Bundler::CLI#exec'
+	from /usr/share/gems/gems/bundler-2.6.9/lib/bundler/vendor/thor/lib/thor/command.rb:28:in 'Bundler::Thor::Command#run'
+	from /usr/share/gems/gems/bundler-2.6.9/lib/bundler/vendor/thor/lib/thor/invocation.rb:127:in 'Bundler::Thor::Invocation#invoke_command'
+	from /usr/share/gems/gems/bundler-2.6.9/lib/bundler/vendor/thor/lib/thor.rb:538:in 'Bundler::Thor.dispatch'
+	from /usr/share/gems/gems/bundler-2.6.9/lib/bundler/cli.rb:35:in 'Bundler::CLI.dispatch'
+	from /usr/share/gems/gems/bundler-2.6.9/lib/bundler/vendor/thor/lib/thor/base.rb:584:in 'Bundler::Thor::Base::ClassMethods#start'
+	from /usr/share/gems/gems/bundler-2.6.9/lib/bundler/cli.rb:29:in 'Bundler::CLI.start'
+	from /usr/share/gems/gems/bundler-2.6.9/exe/bundle:28:in 'block in <top (required)>'
+	from /usr/share/gems/gems/bundler-2.6.9/lib/bundler/friendly_errors.rb:117:in 'Bundler.with_friendly_errors'
+	from /usr/share/gems/gems/bundler-2.6.9/exe/bundle:20:in '<top (required)>'
+	from /usr/bin/bundle:25:in 'Kernel#load'
+	from /usr/bin/bundle:25:in '<main>'
