@@ -133,3 +133,49 @@ The `Argos::Middleware` accepts several options:
 *   **In-Memory Blocklist Cache**: Automatically caches blocked IPs to enforce a lightning-fast block wall at the edge.
 *   **Exponential Backoff**: Reliable retry mechanism if the Argos API is temporarily unreachable.
 *   **Circuit Breaker**: Prevents your application from hanging if the API goes completely down. Fail-open architecture guarantees 100% uptime for your app.
+
+---
+
+## 🎮 Demo: Todo App
+
+A working Sinatra-based demo lives in [`todo/`](todo/) — protected by Argos middleware in **sync mode** with **auto-block on BLOCK verdict**.
+
+### Run it
+
+```bash
+cd todo
+bundle install
+ARGOS_API_KEY=your_key bundle exec rackup -p 4567
+```
+
+Then open [http://localhost:4567](http://localhost:4567) and try:
+
+| Input | Expected |
+|---|---|
+| `Buy milk` | ✅ Saved |
+| `<script>alert('xss')</script>` | 🚫 Blocked with `403` and `X-Argos-Verdict: BLOCK` |
+| `'; DROP TABLE users; --` | 🚫 Blocked |
+
+### Admin endpoints (dev only)
+
+The demo exposes a few helpers:
+
+```bash
+# List all blocked IPs / users
+curl http://localhost:4567/api/argos/blocklist
+
+# Unblock a specific entry
+curl -X DELETE http://localhost:4567/api/argos/blocklist/<entry_id>
+
+# Nuclear: unblock everyone
+curl -X DELETE http://localhost:4567/api/argos/blocklist
+```
+
+---
+
+## 🧪 Running Tests
+
+```bash
+bundle install
+bundle exec rspec
+```
