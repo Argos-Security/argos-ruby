@@ -4,7 +4,7 @@ require "json"
 
 module Argos
   class Client
-    attr_reader :config
+    attr_reader :config, :spec_validator
 
     def initialize(config)
       @config = config
@@ -16,9 +16,11 @@ module Argos
       )
       @blocklist_cache = Core::BlocklistCache.new(ttl: @config.blocklist_cache_ttl)
       @queue = Core::EventQueue.new(self, max_size: @config.queue_size, flush_interval: @config.flush_interval)
+      @spec_validator = Validation::SpecValidator.new(@config.base_url, @config.api_key)
       @environment_id_mutex = Mutex.new
 
       initialize_async
+      @spec_validator.initialize_async
     end
 
     def environment_id
@@ -29,7 +31,8 @@ module Argos
       raise CircuitOpenError, "Circuit is open" if @circuit_breaker.open?
 
       meta = normalize_metadata(payload, metadata)
-      
+      validate_spec_locally(payload, meta)
+
       body = {
         payload: payload,
         metadata: meta
@@ -282,6 +285,31 @@ module Argos
       end
 
       m
+    end
+
+    def validate_spec_locally(payload, meta)
+      return unless @spec_validator
+
+      event = payload.is_a?(Hash) ? payload["event"] : nil
+      method = event && event["method"]
+      path   = event && event["path"]
+      return unless method && path
+
+      data = payload.is_a?(Hash) ? payload["data"] : nil
+      headers = (data && data["headers"]) || {}
+      query   = (data && data["query"])   || {}
+      body    = data && data["body"]
+
+      result = @spec_validator.validate(
+        method:  method,
+        path:    path,
+        headers: headers,
+        query:   query,
+        body:    body
+      )
+      meta["sdk_validation"] = result.to_json if result
+    rescue => e
+      warn "[Argos-SDK] Event local validation error: #{e.message}"
     end
 
     KNOWN_EVENT_KEYS = %w[id event_id eventId eventID signal verdict Verdict].freeze

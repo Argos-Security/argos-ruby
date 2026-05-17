@@ -104,3 +104,29 @@ delete "/api/argos/blocklist" do
   end
   { success: true, unblocked_count: unblocked.size, ids: unblocked }.to_json
 end
+
+# Spec validator status: GET /api/argos/spec-status
+get "/api/argos/spec-status" do
+  sv = client.spec_validator
+  {
+    loaded: sv.loaded?,
+    last_fetch: sv.last_fetch&.utc&.iso8601,
+    ttl_seconds: 3600,
+    path_count: sv.path_count
+  }.to_json
+end
+
+# Manual spec validation: POST /api/argos/validate
+post "/api/argos/validate" do
+  begin
+    request.body.rewind if request.body.respond_to?(:rewind)
+  rescue Exception
+  end
+  body = JSON.parse(request.body.read) rescue {}
+  result = client.spec_validator.validate(
+    method: body["method"] || "GET",
+    path:   body["path"]   || "/",
+    body:   body["body"]
+  )
+  (result || { skipped: true, reason: "spec not loaded" }).to_json
+end

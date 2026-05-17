@@ -7,6 +7,7 @@ require "argos/core/blocklist_cache"
 require "argos/core/event_queue"
 require "argos/utils/payload"
 require "argos/validation/metadata_validator"
+require "argos/validation/spec_validator"
 require "argos/client"
 require "argos/middleware"
 
