@@ -1,6 +1,6 @@
 module Argos
   class Error < StandardError; end
-  
+
   class HttpError < Error
     attr_reader :status, :body
     def initialize(msg, status = nil, body = nil)
@@ -11,6 +11,7 @@ module Argos
   end
 
   class AuthenticationError < HttpError; end
+
   class RateLimitError < HttpError
     attr_reader :retry_after
     def initialize(msg, status = 429, body = nil, retry_after = 60.0)
@@ -19,8 +20,8 @@ module Argos
     end
   end
 
-  class ServerError < HttpError; end
-  class CircuitOpenError < Error; end
-  class TimeoutError < Error; end
-  class ValidationError < Error; end
+  class ServerError      < HttpError; end
+  class CircuitOpenError < Error;     end
+  class TimeoutError     < Error;     end
+  class ValidationError  < Error;     end
 end

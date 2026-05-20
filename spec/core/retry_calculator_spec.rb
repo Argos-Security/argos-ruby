@@ -1,5 +1,5 @@
 require "spec_helper"
-require "argos/core/retry_calculator"
+require "argos/domain/resilience/retry_calculator"
 
 RSpec.describe Argos::Core::RetryCalculator do
   it "increases delay with attempts" do

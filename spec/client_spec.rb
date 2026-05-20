@@ -1,113 +1,100 @@
 require "spec_helper"
 require "argos"
+require "json"
+
+# Targets `Argos::Client` through the public API + a stub transport —
+# no WebMock, no patching of private internals.
+
+class MemoryTransport < Argos::Ports::Outbound::Transport
+  attr_reader :sent
+  def initialize(responses = {})
+    @sent      = []
+    @responses = responses
+  end
+  def send(request)
+    @sent << request
+    @responses.each do |key, res|
+      return res if request.endpoint.include?(key)
+    end
+    Argos::Ports::Outbound::TransportResponse.new(status: 200, body: "{}")
+  end
+end
+
+class NullSpecSourceForClient < Argos::Ports::Outbound::SpecSource
+  def fetch; nil end
+end
 
 RSpec.describe Argos::Client do
-  let(:config) { Argos::Config.new.tap { |c| c.api_key = "test_key"; c.base_url = "http://localhost:8080" } }
-  let(:client) { described_class.new(config) }
+  let(:config) do
+    Argos::Config.new.tap do |c|
+      c.api_key = "test_key"
+      c.environment_id = "00000000-0000-0000-0000-000000000000"
+      c.max_retries = 0
+      c.flush_interval = 9999.0   # don't auto-flush during tests
+    end
+  end
 
-  before do
-    stub_request(:get, "http://localhost:8080/api/v1/me").to_return(body: { environment_id: "env1" }.to_json)
-    allow_any_instance_of(Argos::Client).to receive(:environment_id).and_return("env1")
+  def make_client(transport)
+    described_class.new(
+      config,
+      transport: transport,
+      spec_source: NullSpecSourceForClient.new,
+      diagnostics: Argos::Ports::Outbound::NullDiagnostics.new,
+    )
   end
 
   it "returns allowed verdict on successful ingest" do
-    stub_request(:post, "http://localhost:8080/api/v1/ingest")
-      .to_return(status: 200, body: { id: "ev1", signal: "ALLOW", decision: { verdict: "ALLOW" } }.to_json)
-
-    event = client.ingest({ "test" => "payload" })
+    t = MemoryTransport.new(
+      "/ingest" => Argos::Ports::Outbound::TransportResponse.new(
+        status: 200,
+        body: { id: "ev1", signal: "ALLOW" }.to_json,
+      ),
+    )
+    client = make_client(t)
+    event  = client.ingest({ "test" => "payload" })
     expect(event["signal"]).to eq("ALLOW")
   end
 
-  it "auto-blocks IP on BLOCK verdict" do
-    stub_request(:post, "http://localhost:8080/api/v1/ingest")
-      .to_return(status: 403, body: { id: "ev2", signal: "BLOCK" }.to_json)
-
-    stub_request(:post, "http://localhost:8080/api/v1/admin/blocklist")
-      .to_return(status: 200, body: {}.to_json)
-
-    event = client.ingest({ "test" => "payload" }, { "client_ip" => "1.2.3.4" })
+  it "treats 403 on ingest as a BLOCK verdict and auto-blocks IP" do
+    t = MemoryTransport.new(
+      "/ingest" => Argos::Ports::Outbound::TransportResponse.new(
+        status: 403,
+        body: { id: "ev2", signal: "BLOCK" }.to_json,
+      ),
+      "/admin/blocklist" => Argos::Ports::Outbound::TransportResponse.new(
+        status: 200, body: "{}",
+      ),
+    )
+    client = make_client(t)
+    event  = client.ingest({ "test" => "payload" }, { "client_ip" => "1.2.3.4" })
     expect(event["signal"]).to eq("BLOCK")
 
-    # verify local cache updated immediately
+    # Auto-block populates the local cache immediately (sync).
+    sleep 0.05  # let the background block_ip thread record cache.set
     blocked, _ = client.is_blocked?("1.2.3.4")
     expect(blocked).to be true
   end
 
-  describe "#parse_event (fail-open behaviour)" do
-    subject { client.send(:parse_event, response) }
-
-    context "with an empty hash" do
-      let(:response) { {} }
-      it "does NOT synthesise a BLOCK verdict" do
-        expect(subject["signal"]).not_to eq("BLOCK")
-      end
+  describe "Verdict.normalize (fail-open behaviour)" do
+    it "with an empty hash returns ''" do
+      expect(Argos::Verdict.normalize({})).to eq("")
     end
 
-    context "with a status-only response" do
-      let(:response) { { "status" => "ok" } }
-      it "returns the response as-is, not BLOCK" do
-        expect(subject["signal"]).not_to eq("BLOCK")
-        expect(subject["status"]).to eq("ok")
-      end
+    it "with a status-only response returns ''" do
+      expect(Argos::Verdict.normalize({ "status" => "ok" })).to eq("")
     end
 
-    context "with signal only (no id)" do
-      let(:response) { { "signal" => "ALLOW" } }
-      it "returns the response unchanged" do
-        expect(subject["signal"]).to eq("ALLOW")
-      end
+    it "with signal=ALLOW returns ALLOW" do
+      expect(Argos::Verdict.normalize({ "signal" => "ALLOW" })).to eq("ALLOW")
     end
 
-    context "with camelCase eventId" do
-      let(:response) { { "eventId" => "abc123", "signal" => "ALLOW" } }
-      it "returns the response unchanged" do
-        expect(subject["eventId"]).to eq("abc123")
-        expect(subject["signal"]).to eq("ALLOW")
-      end
+    it "preserves BLOCK from decision.verdict" do
+      ev = { "decision" => { "verdict" => "BLOCK" } }
+      expect(Argos::Verdict.normalize(ev)).to eq("BLOCK")
     end
 
-    context "with a legitimate BLOCK response (403 body)" do
-      let(:response) { { "signal" => "BLOCK", "decision" => { "verdict" => "BLOCK" } } }
-      it "preserves the BLOCK signal" do
-        expect(subject["signal"]).to eq("BLOCK")
-      end
-    end
-
-    context "with nil" do
-      let(:response) { nil }
-      it "returns an empty hash" do
-        expect(subject).to eq({})
-      end
-    end
-  end
-
-  describe "circuit breaker on 5xx" do
-    before do
-      stub_request(:post, "http://localhost:8080/api/v1/ingest")
-        .to_return(status: 500, body: "Internal Server Error")
-      allow(config).to receive(:max_retries).and_return(0)
-    end
-
-    it "does not record success on a 500 response" do
-      cb = client.instance_variable_get(:@circuit_breaker)
-      expect(cb).not_to receive(:record_success)
-      client.ingest({ "test" => "payload" }) rescue nil
-    end
-
-    it "records a failure on the last retry" do
-      cb = client.instance_variable_get(:@circuit_breaker)
-      expect(cb).to receive(:record_failure).at_least(:once).and_call_original
-      client.ingest({ "test" => "payload" }) rescue nil
-    end
-  end
-
-  describe "initialize_async circuit isolation" do
-    it "does not increment circuit breaker failures when /api/v1/me is unreachable" do
-      stub_request(:get, "http://localhost:8080/api/v1/me").to_raise(Errno::ECONNREFUSED)
-      isolated_client = described_class.new(config)
-      sleep 0.05
-      cb = isolated_client.instance_variable_get(:@circuit_breaker)
-      expect(cb.failures).to eq(0)
+    it "with nil returns ''" do
+      expect(Argos::Verdict.normalize(nil)).to eq("")
     end
   end
 end

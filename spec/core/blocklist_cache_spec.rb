@@ -1,5 +1,5 @@
 require "spec_helper"
-require "argos/core/blocklist_cache"
+require "argos/domain/caching/blocklist_cache"
 
 RSpec.describe Argos::Core::BlocklistCache do
   it "returns nil if key is not found" do

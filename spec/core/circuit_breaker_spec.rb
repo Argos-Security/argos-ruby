@@ -1,5 +1,5 @@
 require "spec_helper"
-require "argos/core/circuit_breaker"
+require "argos/domain/resilience/circuit_breaker"
 
 RSpec.describe Argos::Core::CircuitBreaker do
   it "starts in closed state" do
