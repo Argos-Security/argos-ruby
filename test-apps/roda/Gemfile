@@ -1,0 +1,6 @@
+source "https://rubygems.org"
+
+gem "roda"
+gem "puma"
+gem "rackup", "~> 2"
+gem "argos_sdk", path: "../.."
