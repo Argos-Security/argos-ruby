@@ -88,7 +88,7 @@ module Argos
 
           env["argos_event"]   = event
           env["argos_verdict"] = @client.normalize_verdict(event)
-        rescue => e
+        rescue StandardError
           # Fail open — never bring the host app down because of Argos
         end
       else
