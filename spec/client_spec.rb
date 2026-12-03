@@ -51,7 +51,7 @@ RSpec.describe Argos::Client do
       ),
     )
     client = make_client(t)
-    event  = client.ingest({ "test" => "payload" })
+    event  = client.ingest({ "event_type" => "login", "user_id" => "u1", "ip" => "203.0.113.5" })
     expect(event["signal"]).to eq("ALLOW")
   end
 
@@ -66,7 +66,7 @@ RSpec.describe Argos::Client do
       ),
     )
     client = make_client(t)
-    event  = client.ingest({ "test" => "payload" }, { "client_ip" => "1.2.3.4" })
+    event  = client.ingest({ "event_type" => "login", "user_id" => "u1" }, { "client_ip" => "1.2.3.4" })
     expect(event["signal"]).to eq("BLOCK")
 
     # Auto-block populates the local cache immediately (sync).
