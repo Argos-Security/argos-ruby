@@ -3,4 +3,10 @@ source "https://rubygems.org"
 gem "roda"
 gem "puma"
 gem "rackup", "~> 2"
+# Run tool/mock_argos_server.rb (the hermetic gateway the CI integration job
+# talks to) from this bundle. WEBrick needs `erb` at load time on Ruby 3.4,
+# where it is a bundled gem rather than a default one.
+gem "webrick"
+gem "erb"
+
 gem "argos_sdk", path: "../.."

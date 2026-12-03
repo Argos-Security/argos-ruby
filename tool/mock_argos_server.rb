@@ -14,11 +14,11 @@ module ArgosMock
   module_function
 
   # Returns [server, thread]. Call `server.shutdown` when done.
-  def start(port: 19099)
+  def start(port: 19099, bind: "127.0.0.1")
     blocked = {}
     server = WEBrick::HTTPServer.new(
       Port: port,
-      BindAddress: "127.0.0.1",
+      BindAddress: bind,
       Logger: WEBrick::Log.new(File::NULL),
       AccessLog: [],
     )
@@ -88,4 +88,43 @@ module ArgosMock
     sleep 0.2
     [server, thread]
   end
+end
+
+# Standalone mode, used by the CI integration job (and handy locally):
+#
+#   PORT=19099 BIND=127.0.0.1 ruby tool/mock_argos_server.rb
+#
+# Prints a ready line once the socket is accepting connections so the caller
+# can wait on it instead of sleeping.
+if __FILE__ == $PROGRAM_NAME
+  require "socket"
+
+  port = Integer(ENV.fetch("PORT", "19099"))
+  bind = ENV.fetch("BIND", "127.0.0.1")
+
+  mock, thread = ArgosMock.start(port: port, bind: bind)
+
+  # Wait until the socket actually accepts before announcing readiness.
+  ready = false
+  40.times do
+    begin
+      TCPSocket.new(bind, port).close
+      ready = true
+      break
+    rescue SystemCallError
+      sleep 0.1
+    end
+  end
+
+  unless ready
+    warn "mock argos gateway failed to bind #{bind}:#{port}"
+    exit 1
+  end
+
+  $stdout.puts("mock argos gateway listening on http://#{bind}:#{port}")
+  $stdout.flush
+
+  trap("INT")  { mock.shutdown }
+  trap("TERM") { mock.shutdown }
+  thread.join
 end
