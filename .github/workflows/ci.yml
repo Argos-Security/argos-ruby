@@ -2,27 +2,62 @@ name: CI
 
 on:
   push:
-    branches: [ main  ]
+    branches: [ main ]
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  unit:
-    name: Unit tests
+  lint:
+    name: Syntax
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.3'
+          ruby-version: '3.4'
+      - name: ruby -wc on library and build files
+        run: |
+          status=0
+          while IFS= read -r file; do
+            ruby -wc "$file" || status=1
+          done < <(git ls-files 'lib/**/*.rb' '*.gemspec' 'Rakefile' 'bench/**/*.rb')
+          exit $status
+
+  test:
+    name: Ruby ${{ matrix.ruby }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby: [ '3.1', '3.2', '3.3', '3.4' ]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
       - name: RSpec
-        run: bundle exec rspec --format documentation
+        run: bundle exec rspec --format progress
+
+  build:
+    name: Build gem
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+      - name: gem build
+        run: gem build argos_sdk.gemspec
 
   integration:
     name: Integration · ${{ matrix.framework }}
     runs-on: ubuntu-latest
-    needs: unit
+    needs: test
     strategy:
       fail-fast: false
       matrix:
@@ -37,7 +72,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.3'
+          ruby-version: '3.4'
           bundler-cache: true
           working-directory: test-apps/${{ matrix.framework }}
       - name: Boot + smoke + block
@@ -49,10 +84,12 @@ jobs:
             ss -ltn 2>/dev/null | grep -q ":${{ matrix.port }}" && break
             sleep 0.5
           done
-          sleep 4
-          bash $GITHUB_WORKSPACE/test-apps/_scripts/smoke.sh ${{ matrix.port }} "ruby/${{ matrix.framework }}"
+          sleep 2
+          bash ../_scripts/smoke.sh ${{ matrix.port }} "ruby/${{ matrix.framework }}"
           if [[ -n "${ARGOS_API_KEY:-}" ]]; then
-            bash $GITHUB_WORKSPACE/test-apps/_scripts/block-fresh.sh ${{ matrix.port }} "ruby/${{ matrix.framework }}"
+            bash ../_scripts/block-fresh.sh ${{ matrix.port }} "ruby/${{ matrix.framework }}"
+          else
+            echo "::warning::ARGOS_TEST_API_KEY unset — skipping live BLOCK assertion"
           fi
           kill $PID 2>/dev/null || true
           tail -20 /tmp/app.log

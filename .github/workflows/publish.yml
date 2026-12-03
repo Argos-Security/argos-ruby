@@ -1,21 +1,44 @@
-name: Publish to RubyGems
+name: Release
 
+# Tag-only: no pull_request trigger means a PR can never publish.
 on:
   push:
     tags: [ 'v*' ]
-  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
-  publish:
+  verify:
+    name: Verify before publish
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1
         with:
-          ruby-version: '3.3'
+          ruby-version: '3.4'
           bundler-cache: true
+      - run: bundle exec rspec
+      - name: Tag must match gem version
+        run: |
+          version=$(ruby -Ilib -rargos/version -e 'print Argos::VERSION')
+          test "v$version" = "${GITHUB_REF_NAME}" || {
+            echo "Tag ${GITHUB_REF_NAME} does not match gem version $version"; exit 1;
+          }
+      - run: gem build argos_sdk.gemspec
+
+  publish:
+    name: Publish to RubyGems
+    needs: verify
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
       - name: Build gem
-        run: gem build *.gemspec
+        run: gem build argos_sdk.gemspec
       - name: Publish
         env:
           GEM_HOST_API_KEY: ${{ secrets.RUBYGEMS_API_KEY }}
