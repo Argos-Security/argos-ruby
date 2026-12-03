@@ -7,8 +7,15 @@ bundle exec ruby -Ilib examples/middleware_demo.rb
 ```
 
 CI (`.github/workflows/ci.yml`) runs the suite on Ruby 3.1–3.4, checks every
-library file with `ruby -wc`, builds the gem, and runs Sinatra/Roda smoke
-tests when `ARGOS_TEST_API_KEY` is available.
+library file with `ruby -wc`, builds the gem, and boots the Sinatra/Roda demo
+apps for a smoke + BLOCK test.
+
+The integration job is hermetic: it starts `tool/mock_argos_server.rb` and
+points the demos at it with `ARGOS_BASE_URL`. It deliberately does **not** use
+the public gateway. Without an explicit base URL, the SDK's synchronous
+bootstrap (spec fetch, environment detection, ingest retries at 5 s per
+attempt) blocks the first request for far longer than a health probe waits,
+which is what made the first CI run fail with `000` on `/`.
 
 ## Test inventory
 

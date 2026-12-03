@@ -9,11 +9,12 @@
 set -u
 PORT="${1:?port required}"
 LABEL="${2:-test}"
+HOST="${SMOKE_HOST:-127.0.0.1}"
 
 PAYLOAD='{"text":"<script>alert(1)</script>"}'
 
-out=$(curl -s -o /dev/null --max-time 10 \
-  -X POST "http://localhost:$PORT/api/todos" \
+out=$(curl -s -o /dev/null --max-time 15 \
+  -X POST "http://$HOST:$PORT/api/todos" \
   -H 'content-type: application/json' \
   -H 'x-user-id: attacker-smoke-test' \
   -d "$PAYLOAD" \

@@ -23,7 +23,7 @@ jobs:
           status=0
           while IFS= read -r file; do
             ruby -wc "$file" || status=1
-          done < <(git ls-files 'lib/**/*.rb' '*.gemspec' 'Rakefile' 'bench/**/*.rb')
+          done < <(git ls-files 'lib/**/*.rb' '*.gemspec' 'Rakefile' 'bench/**/*.rb' 'tool/**/*.rb' 'examples/**/*.rb')
           exit $status
 
   test:
@@ -66,8 +66,15 @@ jobs:
             port: 18501
           - framework: roda
             port: 18502
+    # Hermetic: the demo talks to tool/mock_argos_server.rb, never the live
+    # gateway. Without an explicit base URL the SDK falls back to the public
+    # API, whose bootstrap calls (spec, env detection, ingest retries with
+    # 5s timeouts) block the first request for tens of seconds — long past
+    # the smoke test's timeout, which is what broke this job.
     env:
-      ARGOS_API_KEY: ${{ secrets.ARGOS_TEST_API_KEY }}
+      ARGOS_API_KEY: ci-mock-key
+      ARGOS_BASE_URL: http://127.0.0.1:19099
+      ARGOS_ENVIRONMENT_ID: 00000000-0000-0000-0000-000000000000
     steps:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1
@@ -75,21 +82,53 @@ jobs:
           ruby-version: '3.4'
           bundler-cache: true
           working-directory: test-apps/${{ matrix.framework }}
-      - name: Boot + smoke + block
+      - name: Boot mock gateway + app, smoke + block
         working-directory: test-apps/${{ matrix.framework }}
+        env:
+          PORT: ${{ matrix.port }}
+          FRAMEWORK: ${{ matrix.framework }}
         run: |
-          bundle exec rackup -p ${{ matrix.port }} --host 0.0.0.0 > /tmp/app.log 2>&1 &
-          PID=$!
+          set -u
+          MOCK_LOG=/tmp/mock.log
+          APP_LOG=/tmp/app.log
+          MOCK_PID=""
+          APP_PID=""
+
+          cleanup() {
+            [[ -n "$APP_PID"  ]] && kill "$APP_PID"  2>/dev/null || true
+            [[ -n "$MOCK_PID" ]] && kill "$MOCK_PID" 2>/dev/null || true
+            echo "--- mock gateway log ---"
+            tail -20 "$MOCK_LOG" 2>/dev/null || true
+            echo "--- app log ---"
+            tail -50 "$APP_LOG" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          bundle exec ruby ../../tool/mock_argos_server.rb > "$MOCK_LOG" 2>&1 &
+          MOCK_PID=$!
           for _ in $(seq 1 60); do
-            ss -ltn 2>/dev/null | grep -q ":${{ matrix.port }}" && break
+            curl -sf -o /dev/null --max-time 2 "$ARGOS_BASE_URL/api/v1/me" && break
+            kill -0 "$MOCK_PID" 2>/dev/null || { echo "mock gateway exited during startup"; exit 1; }
             sleep 0.5
           done
-          sleep 2
-          bash ../_scripts/smoke.sh ${{ matrix.port }} "ruby/${{ matrix.framework }}"
-          if [[ -n "${ARGOS_API_KEY:-}" ]]; then
-            bash ../_scripts/block-fresh.sh ${{ matrix.port }} "ruby/${{ matrix.framework }}"
-          else
-            echo "::warning::ARGOS_TEST_API_KEY unset — skipping live BLOCK assertion"
-          fi
-          kill $PID 2>/dev/null || true
-          tail -20 /tmp/app.log
+          curl -sf -o /dev/null --max-time 2 "$ARGOS_BASE_URL/api/v1/me" \
+            || { echo "mock gateway never became ready"; exit 1; }
+
+          bundle exec rackup -p "$PORT" --host 127.0.0.1 > "$APP_LOG" 2>&1 &
+          APP_PID=$!
+          ready=""
+          for _ in $(seq 1 60); do
+            if curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$PORT/api/todos"; then
+              ready=1
+              break
+            fi
+            kill -0 "$APP_PID" 2>/dev/null || { echo "app exited before serving"; break; }
+            sleep 0.5
+          done
+          [[ -n "$ready" ]] || { echo "app never became ready on port $PORT"; exit 1; }
+
+          status=0
+          bash ../_scripts/smoke.sh "$PORT" "ruby/$FRAMEWORK" || status=1
+          bash ../_scripts/block-fresh.sh "$PORT" "ruby/$FRAMEWORK" || status=1
+          bash ../_scripts/spec-probe.sh "$APP_LOG" "ruby/$FRAMEWORK" || status=1
+          exit "$status"
