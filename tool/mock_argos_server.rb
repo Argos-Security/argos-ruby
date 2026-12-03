@@ -92,14 +92,16 @@ end
 
 # Standalone mode, used by the CI integration job (and handy locally):
 #
-#   PORT=19099 BIND=127.0.0.1 ruby tool/mock_argos_server.rb
+#   ARGOS_MOCK_PORT=19099 BIND=127.0.0.1 ruby tool/mock_argos_server.rb
 #
+# The port comes from ARGOS_MOCK_PORT, not PORT: `PORT` is what Rack servers
+# and the demo apps read, and the two must be able to differ.
 # Prints a ready line once the socket is accepting connections so the caller
 # can wait on it instead of sleeping.
 if __FILE__ == $PROGRAM_NAME
   require "socket"
 
-  port = Integer(ENV.fetch("PORT", "19099"))
+  port = Integer(ENV.fetch("ARGOS_MOCK_PORT", "19099"))
   bind = ENV.fetch("BIND", "127.0.0.1")
 
   mock, thread = ArgosMock.start(port: port, bind: bind)

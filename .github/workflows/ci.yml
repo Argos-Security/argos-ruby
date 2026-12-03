@@ -74,6 +74,7 @@ jobs:
     env:
       ARGOS_API_KEY: ci-mock-key
       ARGOS_BASE_URL: http://127.0.0.1:19099
+      ARGOS_MOCK_PORT: 19099
       ARGOS_ENVIRONMENT_ID: 00000000-0000-0000-0000-000000000000
     steps:
       - uses: actions/checkout@v4

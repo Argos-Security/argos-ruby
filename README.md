@@ -70,10 +70,10 @@ bundle exec ruby -Ilib examples/middleware_demo.rb
 ```
 
 CI runs the same fixture as a standalone server for the Sinatra/Roda demo
-apps (`PORT`/`BIND` optional):
+apps (port and bind are optional):
 
 ```bash
-PORT=19099 BIND=127.0.0.1 bundle exec ruby tool/mock_argos_server.rb
+ARGOS_MOCK_PORT=19099 BIND=127.0.0.1 bundle exec ruby tool/mock_argos_server.rb
 ```
 
 Actual output:
