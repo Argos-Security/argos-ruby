@@ -56,7 +56,7 @@ module Argos
             # can read the body again (Rack::Lint input is not rewindable).
             env["rack.input"] = StringIO.new(body_str)
             env["rack.input"].rewind
-          rescue Exception => e
+          rescue StandardError
             # Ignore non-rewindable stream errors — body capture is best-effort
           end
         end

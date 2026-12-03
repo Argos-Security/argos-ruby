@@ -11,11 +11,18 @@ Gem::Specification.new do |spec|
   spec.description   = "A production-grade Ruby SDK for real-time threat detection and fraud prevention via Argos API."
   spec.homepage      = "https://docs.argos.dev"
   spec.license       = "MIT"
+  spec.required_ruby_version = ">= 3.1"
 
-  spec.files         = Dir["lib/**/*", "LICENSE", "README.md"]
+  spec.metadata = {
+    "source_code_uri" => "https://github.com/Argos-Security/argos-ruby",
+    "changelog_uri"   => "https://github.com/Argos-Security/argos-ruby/blob/main/CHANGELOG.md",
+    "rubygems_mfa_required" => "true",
+  }
+
+  spec.files         = Dir["lib/**/*", "LICENSE", "README.md", "CHANGELOG.md"]
   spec.require_paths = ["lib"]
 
-  spec.add_dependency "rack", ">= 2.0"
-  spec.add_dependency "net-http"
-  spec.add_dependency "json"
+  spec.add_dependency "rack", ">= 2.0", "< 4"
+  spec.add_dependency "net-http", ">= 0.2"
+  spec.add_dependency "json", ">= 2.0"
 end
