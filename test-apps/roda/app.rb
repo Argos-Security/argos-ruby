@@ -3,7 +3,9 @@ require "json"
 require "argos"
 
 config = Argos::Config.new
-config.api_key = ENV.fetch("ARGOS_API_KEY", "argus_env_f52569707c0778c53a85203022e59a95")
+config.api_key = ENV.fetch("ARGOS_API_KEY", "demo-key")
+config.base_url = ENV["ARGOS_BASE_URL"] if ENV["ARGOS_BASE_URL"]
+config.environment_id = ENV["ARGOS_ENVIRONMENT_ID"] if ENV["ARGOS_ENVIRONMENT_ID"]
 ARGOS = Argos::Client.new(config)
 
 TODOS = [
