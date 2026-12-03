@@ -1,4 +1,5 @@
 require "rack"
+require "stringio"
 
 module Argos
   class Middleware
