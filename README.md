@@ -1,208 +1,177 @@
-# Argos Ruby SDK
+# Argos Security SDK for Ruby
 
-The official Argos Security SDK for the Ruby ecosystem. This SDK provides real-time threat detection, automated IP blocking, and malicious payload interception (like XSS and SQLi) across **all major Rack-based Ruby web frameworks**.
+Real-time threat detection and blocklist enforcement for Rack-based Ruby apps.
+The SDK ships every request to the Argos ingestion API, turns a `BLOCK` verdict
+into a `403` before your app runs, and can cache/auto-block the offending IP.
 
-## Installation
-
-Add this line to your application's Gemfile:
-
-```ruby
-gem 'argos_sdk'
-```
-
-And then execute:
-
-```bash
-$ bundle install
-```
-
-## Supported Frameworks
-
-Because the Argos Ruby SDK is built on top of standard **Rack Middleware**, it supports almost any Ruby web framework out of the box, including:
-
-*   **Ruby on Rails**
-*   **Sinatra**
-*   **Hanami**
-*   **Roda**
-*   **Cuba**
-*   **Grape**
+It is plain Rack middleware, so it works with **Rails, Sinatra, Hanami, Roda,
+Cuba and Grape** (any Rack stack), plus a zero-config Railtie for Rails.
 
 ---
 
-## Configuration
-
-First, initialize the `Argos::Client` with your API Key:
+## Install
 
 ```ruby
-require 'argos'
+# Gemfile
+gem "argos_sdk"
+```
+
+```bash
+bundle install
+```
+
+Requires Ruby >= 3.1 and Rack >= 2.0.
+
+---
+
+## Quick start
+
+```ruby
+require "argos"
 
 config = Argos::Config.new
-config.api_key = ENV['ARGOS_API_KEY']
+config.api_key        = ENV.fetch("ARGOS_API_KEY")
+# Required by the ingestion service (X-Environment-ID). Auto-detection is
+# best-effort, so set it explicitly in production.
+config.environment_id = ENV.fetch("ARGOS_ENVIRONMENT_ID")
 config.auto_block_on_block = true
 
 client = Argos::Client.new(config)
+
+# The ergonomic flat event is normalised to the strict v2 shape.
+event = client.ingest(
+  "event_type" => "login",
+  "user_id"    => "user123",
+  "ip"         => "203.0.113.7",
+)
+
+if client.is_blocked_verdict?(event)
+  warn "blocked: #{event["reason"] || event.dig("decision", "reason")}"
+end
 ```
 
-## Integration Examples
-
-### 1. Ruby on Rails
-
-For Rails applications, the SDK provides a zero-configuration Railtie. Simply set your API key in your environment variables or in an initializer.
-
-**`config/initializers/argos.rb`:**
-```ruby
-Rails.application.config.argos.api_key = ENV['ARGOS_API_KEY']
-# Optional: Set mode to :sync or :async
-Rails.application.config.argos.mode = :sync
-```
-The SDK will automatically inject its middleware into your Rails stack.
-
-### 2. Sinatra
-
-Use the `Argos::Middleware` in your `app.rb` or `config.ru`:
+Sinatra / Rails / Roda:
 
 ```ruby
-require 'sinatra'
-require 'argos'
-
-config = Argos::Config.new
-config.api_key = ENV['ARGOS_API_KEY']
-client = Argos::Client.new(config)
-
 use Argos::Middleware, client: client, mode: :sync
-
-get '/' do
-  "Protected by Argos!"
-end
 ```
 
-### 3. Hanami
+`mode: :sync` waits for the verdict and blocks inline; `mode: :async` enqueues
+the event and returns immediately.
 
-In a Hanami application, you can add the middleware to your app's config.
+### Verified local run
 
-**`config/app.rb`:**
-```ruby
-require "hanami"
-require "argos"
+`tool/mock_argos_server.rb` is a small stand-in for the gateway (WEBrick, test
+group dependency). `examples/middleware_demo.rb` drives the real Rack
+middleware over real HTTP to that mock:
 
-module MyApp
-  class App < Hanami::App
-    config.middleware.use(
-      Argos::Middleware,
-      client: Argos::Client.new(Argos::Config.new.tap { |c| c.api_key = ENV['ARGOS_API_KEY'] }),
-      mode: :sync
-    )
-  end
-end
+```bash
+bundle exec ruby -Ilib examples/middleware_demo.rb
 ```
 
-### 4. Roda / Cuba
+Actual output:
 
-Any standard Rack builder setup can mount the middleware:
+```text
+== benign POST
+status:  200
+verdict: ALLOW
+body:    {"ok":true}
 
-```ruby
-require 'roda'
-require 'argos'
+== XSS POST (fresh IP)
+status:  403
+verdict: BLOCK
+reason:  xss detected (mock)
+body:    {"error":"blocked","reason":"xss detected (mock)"}
 
-client = Argos::Client.new(Argos::Config.new.tap { |c| c.api_key = ENV['ARGOS_API_KEY'] })
-
-class App < Roda
-  use Argos::Middleware, client: client, mode: :sync
-
-  route do |r|
-    r.root do
-      "Hello from Roda!"
-    end
-  end
-end
+== benign POST from the blocked IP (cache fast path)
+status:  403
+verdict: BLOCK
+reason:  Auto-blocked: BLOCK verdict
+body:    {"error":"blocked","reason":"Auto-blocked: BLOCK verdict"}
 ```
-
-## Middleware Options
-
-The `Argos::Middleware` accepts several options:
-
-*   **`client`**: (Required) The `Argos::Client` instance.
-*   **`mode`**: `:sync` (Wait for Argos verdict to block instantly) or `:async` (Fire-and-forget ingestion, no added latency). Default: `:async`.
-*   **`check_blocklist`**: Check the local cache for previously blocked IPs on every request. Default: `true`.
-*   **`exclude_paths`**: Array of paths to skip entirely (e.g., `['/health', '/metrics']`).
-*   **`include_body`**: Whether to inspect the request body for payloads. Default: `true`.
-
-## Features
-
-*   **Zero-Latency Async Mode**: Ingest telemetry without blocking the main request thread.
-*   **In-Memory Blocklist Cache**: Automatically caches blocked IPs to enforce a lightning-fast block wall at the edge.
-*   **Exponential Backoff**: Reliable retry mechanism if the Argos API is temporarily unreachable.
-*   **Circuit Breaker**: Prevents your application from hanging if the API goes completely down. Fail-open architecture guarantees 100% uptime for your app.
 
 ---
 
-## 🎮 Demo: Todo App
+## Capabilities and proof
 
-A working Sinatra-based demo lives in [`todo/`](todo/) — protected by Argos middleware in **sync mode** with **auto-block on BLOCK verdict**.
+`bundle exec rspec` runs 52 examples.
 
-### Run it
-
-```bash
-cd todo
-bundle install
-ARGOS_API_KEY=your_key bundle exec rackup -p 4567
-```
-
-Then open [http://localhost:4567](http://localhost:4567) and try:
-
-| Input | Expected |
-|---|---|
-| `Buy milk` | ✅ Saved |
-| `<script>alert('xss')</script>` | 🚫 Blocked with `403` and `X-Argos-Verdict: BLOCK` |
-| `'; DROP TABLE users; --` | 🚫 Blocked |
-
-### Admin endpoints (dev only)
-
-The demo exposes a few helpers:
-
-```bash
-# List all blocked IPs / users
-curl http://localhost:4567/api/argos/blocklist
-
-# Unblock a specific entry
-curl -X DELETE http://localhost:4567/api/argos/blocklist/<entry_id>
-
-# Nuclear: unblock everyone
-curl -X DELETE http://localhost:4567/api/argos/blocklist
-
-# OpenAPI spec validator status
-curl http://localhost:4567/api/argos/spec-status
-
-# Manually run a spec validation
-curl -X POST http://localhost:4567/api/argos/validate \
-  -H "content-type: application/json" \
-  -d '{"method":"POST","path":"/api/todos","body":"{\"text\":\"hi\"}"}'
-```
-
-### 🧠 OpenAPI Spec Validation
-
-The SDK fetches your OpenAPI document from `/api/v1/spec` on startup and
-caches it for 1 hour. Every outbound `ingest()` call is validated locally
-against the spec; the result is attached to the event's metadata under
-`sdk_validation`.
-
-Violation taxonomy (matches all other Argos SDKs):
-
-| `type` | Severity | When |
+| Capability | Implementation | Proving test |
 |---|---|---|
-| `UNKNOWN_ROUTE` | 80 | No path in the spec matches `method + path` |
-| `MISSING_PARAM` | 60 | Required parameter missing |
-| `INVALID_BODY` | 50 | Body is not valid JSON |
-| `TYPE_MISMATCH` | 30 | Path/query param type check fails |
-
-Validation **never blocks** ingestion — any error during fetch/parse/validate
-is logged and the event is sent unmodified.
+| Real contract headers (`X-API-Key`, `X-Environment-ID`, no `Authorization`) | `adapters/http/net_http_transport.rb` | `spec/contract_spec.rb` → "sends X-API-Key and X-Environment-ID, never Authorization" |
+| Flat event normalised to v2 (`event.type/method/path`, `actor.ip`) | `domain/events/event_normalizer.rb` | `spec/contract_spec.rb` → "normalises a flat event into the v2 shape the parser accepts" |
+| Invalid event rejected client-side with the field name | `event_normalizer.rb` | `spec/contract_spec.rb` → three rejection examples |
+| 403 `verdict: BLOCK` surfaced as a block | `services/response_interpreter.rb`, `models/verdict.rb` | `spec/contract_spec.rb` → "surfaces a 403 verdict:BLOCK as a block" |
+| Batch events normalised | `use_cases/ingest_batch.rb` | `spec/contract_spec.rb` → "normalises flat events inside a batch" |
+| Rack middleware blocks before the app | `middleware.rb` | `spec/middleware_spec.rb` → "blocks request if ingest returns BLOCK" |
+| Sync vs async mode + verdict headers | `middleware.rb` | `spec/middleware_spec.rb` |
+| Excluded paths | `middleware.rb` | `spec/middleware_spec.rb` → "skips excluded paths" |
+| Auto-block on BLOCK | `use_cases/ingest_event.rb` | `spec/client_spec.rb` → "treats 403 on ingest as a BLOCK verdict and auto-blocks IP" |
+| TTL blocklist cache | `domain/caching/blocklist_cache.rb` | `spec/core/blocklist_cache_spec.rb` |
+| Circuit breaker | `domain/resilience/circuit_breaker.rb` | `spec/core/circuit_breaker_spec.rb` |
+| Exponential backoff | `domain/resilience/retry_calculator.rb` | `spec/core/retry_calculator_spec.rb` |
+| OpenAPI request validation | `domain/validation/openapi_validator.rb` | `spec/validation/spec_validator_spec.rb` |
+| Metadata validation | `domain/validation/metadata_validator.rb` | `spec/validation/metadata_validator_spec.rb` |
 
 ---
 
-## 🧪 Running Tests
+## Middleware options
+
+| Option | Default | Meaning |
+|---|---|---|
+| `client:` | required | `Argos::Client` instance |
+| `mode:` | `:async` | `:sync` blocks inline; `:async` enqueues |
+| `check_blocklist:` | `true` | Check the local cache before the app |
+| `exclude_paths:` | health/metrics/favicon | Prefixes skipped entirely |
+| `include_body:` | `true` | Inspect the request body |
+| `include_headers:` | `true` | Send request headers |
+| `identity_header:` | `X-User-ID` | Header used as the user id |
+
+## Configuration
+
+| Option | Default |
+|---|---|
+| `api_key` | required |
+| `base_url` | `https://api.argossecops.com` |
+| `environment_id` | auto-detected |
+| `timeout` | `5.0` s |
+| `max_retries` | `3` |
+| `circuit_breaker_threshold` | `5` |
+| `circuit_breaker_timeout` | `60` s |
+| `blocklist_cache_ttl` | `60` s |
+| `auto_block_on_block` | `true` |
+| `queue_size` | `1000` |
+
+---
+
+## Limits
+
+See [docs/limits.md](docs/limits.md). In short:
+
+- Detection happens in the Argos service; there is no local ML.
+- Set `environment_id` explicitly; a request issued before auto-detection
+  completes omits `X-Environment-ID` and the real service rejects it.
+- `:async` mode does not block the current request.
+- The Rails Railtie is not covered by the unit suite (no Rails in CI); the
+  Rack middleware it installs is tested.
+- Sinatra and Roda smoke apps exist under `test-apps/` but are only run in CI
+  with a live API key.
+
+---
+
+## Development
 
 ```bash
 bundle install
 bundle exec rspec
+bundle exec ruby -Ilib bench/benchmark.rb
+bundle exec ruby -Ilib examples/middleware_demo.rb
 ```
+
+See [docs/architecture.md](docs/architecture.md),
+[docs/verification.md](docs/verification.md),
+[docs/benchmarks.md](docs/benchmarks.md).
+
+## License
+
+MIT — see [LICENSE](LICENSE).
