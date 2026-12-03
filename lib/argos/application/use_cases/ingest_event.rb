@@ -20,17 +20,18 @@ module Argos
 
           meta = Domain::Events::EventNormalizer.normalize(payload, metadata, @env_id.call)
           Domain::Validation::MetadataValidator.validate!(meta)
-          attach_spec_validation(payload, meta)
+          normalized = Domain::Events::EventNormalizer.normalize_payload(payload, meta)
+          attach_spec_validation(normalized, meta)
 
           res = @transport.send(Ports::Outbound::TransportRequest.new(
             method: :post,
             endpoint: "/api/v1/ingest",
-            body: { payload: payload, metadata: meta },
+            body: { payload: normalized, metadata: meta },
           ))
           data = Services::ResponseInterpreter.interpret_ingest(res)
 
           event = data.is_a?(Hash) ? data : {}
-          event["payload"] = payload
+          event["payload"] = normalized
 
           if @config.auto_block_on_block && Verdict.normalize(event) == Verdict::BLOCK
             queue_auto_block(meta)

@@ -10,7 +10,11 @@ module Argos
         def execute(payloads, metadatas = nil)
           events = payloads.each_with_index.map do |p, i|
             m = metadatas && metadatas[i] ? metadatas[i] : nil
-            { payload: p, metadata: Domain::Events::EventNormalizer.normalize(p, m, @env_id.call) }
+            meta = Domain::Events::EventNormalizer.normalize(p, m, @env_id.call)
+            {
+              payload:  Domain::Events::EventNormalizer.normalize_payload(p, meta),
+              metadata: meta,
+            }
           end
 
           res  = @transport.send(Ports::Outbound::TransportRequest.new(

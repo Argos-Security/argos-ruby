@@ -50,7 +50,7 @@ module Argos
             end
           end
 
-          payload  = { "event" => event, "actor" => actor, "data" => data }
+          payload  = { "schema_version" => 2, "event" => event, "actor" => actor, "data" => data }
           metadata = {
             "source"         => source,
             "client_ip"      => client_ip,
