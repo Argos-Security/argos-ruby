@@ -14,12 +14,13 @@ Gem::Specification.new do |spec|
   spec.required_ruby_version = ">= 3.1"
 
   spec.metadata = {
+    "homepage_uri"    => "https://www.argossecops.com/docs",
     "source_code_uri" => "https://github.com/Argos-Security/argos-ruby",
     "changelog_uri"   => "https://github.com/Argos-Security/argos-ruby/blob/main/CHANGELOG.md",
     "rubygems_mfa_required" => "true",
   }
 
-  spec.files         = Dir["lib/**/*", "LICENSE", "README.md", "CHANGELOG.md"]
+  spec.files         = Dir["lib/**/*", "docs/**/*", "LICENSE", "README.md", "CHANGELOG.md"]
   spec.require_paths = ["lib"]
 
   spec.add_dependency "rack", ">= 2.0", "< 4"
