@@ -39,3 +39,5 @@ jobs:
         with:
           ruby-version: '3.4'
       - uses: rubygems/release-gem@v1
+        with:
+          owner: "257383"
