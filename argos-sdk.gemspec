@@ -2,7 +2,7 @@ lib = File.expand_path("lib", __dir__)
 $LOAD_PATH.unshift(lib) unless $LOAD_PATH.include?(lib)
 
 Gem::Specification.new do |spec|
-  spec.name          = "argos_sdk"
+  spec.name          = "argos-sdk"
   spec.version       = "1.0.0"
   spec.authors       = ["Mohamed Salahy"]
   spec.email         = ["salahi@argossecops.com"]

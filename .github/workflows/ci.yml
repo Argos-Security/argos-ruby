@@ -52,7 +52,7 @@ jobs:
         with:
           ruby-version: '3.4'
       - name: gem build
-        run: gem build argos_sdk.gemspec
+        run: gem build argos-sdk.gemspec
 
   integration:
     name: Integration · ${{ matrix.framework }}

@@ -13,7 +13,7 @@ Cuba and Grape** (any Rack stack), plus a zero-config Railtie for Rails.
 
 ```ruby
 # Gemfile
-gem "argos_sdk"
+gem "argos-sdk"
 ```
 
 ```bash
