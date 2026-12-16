@@ -1,5 +1,7 @@
 # Argos Security SDK for Ruby
 
+[![CI](https://github.com/Argos-Security/argos-ruby/actions/workflows/ci.yml/badge.svg)](https://github.com/Argos-Security/argos-ruby/actions/workflows/ci.yml)
+
 Real-time threat detection and blocklist enforcement for Rack-based Ruby apps.
 The SDK ships every request to the Argos ingestion API, turns a `BLOCK` verdict
 into a `403` before your app runs, and can cache/auto-block the offending IP.
