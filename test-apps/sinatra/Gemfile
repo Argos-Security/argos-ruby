@@ -9,4 +9,4 @@ gem "rackup", "~> 2"
 gem "webrick"
 gem "erb"
 
-gem "argos_sdk", path: "../.."
+gem "argos-sdk", path: "../.."
