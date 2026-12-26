@@ -13,8 +13,13 @@ Cuba and Grape** (any Rack stack), plus a zero-config Railtie for Rails.
 
 ## Install
 
+```bash
+gem install argos-sdk
+```
+
+Or add it to your Gemfile:
+
 ```ruby
-# Gemfile
 gem "argos-sdk"
 ```
 
