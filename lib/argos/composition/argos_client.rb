@@ -48,7 +48,7 @@ module Argos
         config: @config, ingest: @ingest_uc, batch: @batch_uc, diagnostics: @diag,
       )
 
-      # Fire-and-forget bootstrap — parity with Go/Rust/Python.
+      # Fire-and-forget bootstrap - parity with Go/Rust/Python.
       Thread.new { @detect_env_uc.execute }
       @spec_validator.initialize_async
     end

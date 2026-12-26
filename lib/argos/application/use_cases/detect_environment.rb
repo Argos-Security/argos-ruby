@@ -2,7 +2,7 @@ module Argos
   module Application
     module UseCases
       # Best-effort env_id detection via GET /api/v1/me. Mirrors the
-      # Go reference SDK behaviour — fire-and-forget at construction.
+      # Go reference SDK behaviour - fire-and-forget at construction.
       class DetectEnvironment
         def initialize(transport:, set_env:, get_env:, diagnostics:)
           @transport = transport

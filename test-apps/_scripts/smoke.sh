@@ -3,7 +3,7 @@
 #
 # Usage:  smoke.sh <port> <label>   (server must already be listening)
 #
-# Host defaults to 127.0.0.1 — `localhost` can resolve to ::1 first on some
+# Host defaults to 127.0.0.1 - `localhost` can resolve to ::1 first on some
 # runners while the app is bound to IPv4 only.
 set -u
 PORT="${1:?port required}"

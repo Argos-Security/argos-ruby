@@ -10,7 +10,7 @@
 
 require "argos/version"
 
-# ─── Errors first — everything else may raise these ──────────────────────
+# ─── Errors first - everything else may raise these ──────────────────────
 require "argos/domain/errors/errors"
 
 # ─── Configuration ──────────────────────────────────────────────────────

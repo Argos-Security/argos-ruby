@@ -1,6 +1,6 @@
-# Hanami — middleware via app config
+# Hanami - middleware via app config
 
-Hanami doesn't auto-load — wire Argos in your app config:
+Hanami doesn't auto-load - wire Argos in your app config:
 
 ## `config/app.rb`
 

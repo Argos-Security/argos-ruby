@@ -1,7 +1,7 @@
-# Rails — Railtie auto-wiring
+# Rails - Railtie auto-wiring
 
 The Argos Ruby SDK ships a **Railtie** that auto-injects the middleware
-into Rails. You don't need any code — just configure your API key.
+into Rails. You don't need any code - just configure your API key.
 
 ## Steps in a real Rails project
 

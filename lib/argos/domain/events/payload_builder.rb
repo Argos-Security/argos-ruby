@@ -5,7 +5,7 @@ module Argos
   module Domain
     module Events
       # Constructs the `{payload, metadata}` packet shipped by every
-      # framework middleware to `/api/v1/ingest`. Pure — no I/O.
+      # framework middleware to `/api/v1/ingest`. Pure - no I/O.
       class PayloadBuilder
         def initialize(include_body: true, include_headers: true, identity_header: "X-User-ID")
           @include_body    = include_body

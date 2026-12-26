@@ -3,7 +3,7 @@ require "json"
 module Argos
   module Adapters
     module Http
-      # Default `SpecSource` — fetches OpenAPI from `GET /api/v1/spec`
+      # Default `SpecSource` - fetches OpenAPI from `GET /api/v1/spec`
       # via the shared transport.
       class HttpSpecSource < Ports::Outbound::SpecSource
         def initialize(transport:)

@@ -2,7 +2,7 @@ require "spec_helper"
 require "argos"
 require "json"
 
-# Targets `Argos::Client` through the public API + a stub transport —
+# Targets `Argos::Client` through the public API + a stub transport -
 # no WebMock, no patching of private internals.
 
 class MemoryTransport < Argos::Ports::Outbound::Transport

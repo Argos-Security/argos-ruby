@@ -46,7 +46,7 @@ accepted by a permissive double.
 ## Not verified
 
 - A live Argos service (needs an API key and network).
-- The Rails Railtie against a real Rails app — CI has no Rails dependency.
+- The Rails Railtie against a real Rails app - CI has no Rails dependency.
   The middleware it installs is covered by `middleware_spec.rb`.
 - Hanami/Cuba/Grape have no dedicated fixture; they use the same Rack
   middleware.

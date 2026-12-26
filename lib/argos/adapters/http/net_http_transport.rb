@@ -5,7 +5,7 @@ require "json"
 module Argos
   module Adapters
     module Http
-      # Default outbound transport — wraps `Net::HTTP`, applies SDK
+      # Default outbound transport - wraps `Net::HTTP`, applies SDK
       # headers, runs the retry loop, feeds success/failure into the breaker.
       class NetHttpTransport < Ports::Outbound::Transport
         def initialize(config:, breaker:, env_id_provider:)

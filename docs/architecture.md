@@ -4,13 +4,13 @@ The gem uses a hexagonal (ports and adapters) layout:
 
 ```
 lib/argos/
-  domain/        pure logic — config, verdict, blocklist cache, circuit
+  domain/        pure logic - config, verdict, blocklist cache, circuit
                  breaker, retry, metadata validation, OpenAPI validator,
                  event normaliser, payload builder
-  ports/         outbound interfaces — Transport, SpecSource, Clock,
+  ports/         outbound interfaces - Transport, SpecSource, Clock,
                  Diagnostics
-  application/   use cases — ingest, batch, block, check access, decision,
-                 environment detection, health, event queue; services —
+  application/   use cases - ingest, batch, block, check access, decision,
+                 environment detection, health, event queue; services -
                  response interpreter, spec validation
   adapters/      Net::HTTP transport and HTTP spec source
   composition/   Argos::Client facade wiring everything

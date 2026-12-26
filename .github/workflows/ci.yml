@@ -69,7 +69,7 @@ jobs:
     # Hermetic: the demo talks to tool/mock_argos_server.rb, never the live
     # gateway. Without an explicit base URL the SDK falls back to the public
     # API, whose bootstrap calls (spec, env detection, ingest retries with
-    # 5s timeouts) block the first request for tens of seconds — long past
+    # 5s timeouts) block the first request for tens of seconds - long past
     # the smoke test's timeout, which is what broke this job.
     env:
       ARGOS_API_KEY: ci-mock-key

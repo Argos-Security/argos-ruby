@@ -3,7 +3,7 @@ require "argos"
 require "json"
 
 # Targets `Argos::Application::Services::SpecValidationService` directly
-# through its outbound ports — no WebMock, no real HTTP.
+# through its outbound ports - no WebMock, no real HTTP.
 
 RSpec.describe Argos::Application::Services::SpecValidationService do
   let(:mini_spec) do

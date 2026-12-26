@@ -4,7 +4,7 @@ $LOAD_PATH.unshift(lib) unless $LOAD_PATH.include?(lib)
 Gem::Specification.new do |spec|
   spec.name          = "argos-sdk"
   spec.version       = "1.0.0"
-  spec.authors       = ["Mohamed Salahy"]
+  spec.authors       = ["Mohamed Abdullah Salahi"]
   spec.email         = ["salahi@argossecops.com"]
 
   spec.summary       = "Argos Security SDK for Ruby."

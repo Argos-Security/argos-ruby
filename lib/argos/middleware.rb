@@ -58,7 +58,7 @@ module Argos
             env["rack.input"] = StringIO.new(body_str)
             env["rack.input"].rewind
           rescue StandardError
-            # Ignore non-rewindable stream errors — body capture is best-effort
+            # Ignore non-rewindable stream errors - body capture is best-effort
           end
         end
       end
@@ -90,7 +90,7 @@ module Argos
           env["argos_event"]   = event
           env["argos_verdict"] = @client.normalize_verdict(event)
         rescue StandardError
-          # Fail open — never bring the host app down because of Argos
+          # Fail open - never bring the host app down because of Argos
         end
       else
         @client.queue_event(packet[:payload], packet[:metadata])

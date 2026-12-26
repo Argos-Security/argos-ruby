@@ -6,7 +6,7 @@ module Argos
       # Translates raw transport responses into typed results or raises
       # the right Argos::Error subtype.
       module ResponseInterpreter
-        # 403 on /ingest is the ML BLOCK verdict — surface its body to the
+        # 403 on /ingest is the ML BLOCK verdict - surface its body to the
         # caller so it can be normalised into an event.
         def self.interpret_ingest(res)
           return parse(res.body) if res.success? || res.status == 403

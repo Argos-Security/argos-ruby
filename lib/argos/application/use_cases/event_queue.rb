@@ -20,7 +20,7 @@ module Argos
           @queue.pop(true) if @queue.length >= @config.queue_size
           @queue.push({ payload: payload, metadata: metadata || {} })
         rescue ThreadError
-          # queue was unexpectedly empty during a pop — ignore
+          # queue was unexpectedly empty during a pop - ignore
         end
 
         def flush

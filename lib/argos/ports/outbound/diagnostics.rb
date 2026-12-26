@@ -8,7 +8,7 @@ module Argos
         def error(message); end
       end
 
-      # Default — `warn`/`Kernel#warn` to stderr, matching the SDK's
+      # Default - `warn`/`Kernel#warn` to stderr, matching the SDK's
       # historical behaviour.
       class StderrDiagnostics < Diagnostics
         def info(m);  Kernel.warn("[Argos-SDK] #{m}"); end
@@ -16,7 +16,7 @@ module Argos
         def error(m); Kernel.warn("[Argos-SDK] #{m}"); end
       end
 
-      # No-op — useful in tests.
+      # No-op - useful in tests.
       class NullDiagnostics < Diagnostics
       end
     end

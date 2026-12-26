@@ -1,5 +1,5 @@
 module Argos
-  # SDK configuration. Pure data — no I/O.
+  # SDK configuration. Pure data - no I/O.
   class Config
     attr_accessor :api_key, :base_url, :environment_id, :timeout,
                   :max_retries, :circuit_breaker_threshold,

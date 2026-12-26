@@ -3,7 +3,7 @@
 All notable changes to `argos_sdk` are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
-## [1.0.0] — 2026-12-03
+## [1.0.0] - 2026-12-03
 
 ### Added
 - Rack middleware for Rails, Sinatra, Hanami, Roda, Cuba and Grape.

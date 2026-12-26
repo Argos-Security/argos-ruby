@@ -18,7 +18,7 @@ def measure(label, iterations = ITERATIONS)
   puts format("%-34s %10.1f ns/op  (%6.1f M ops/s)", label, ns, 1_000 / ns)
 end
 
-puts "Argos Ruby SDK — in-process micro-benchmarks"
+puts "Argos Ruby SDK - in-process micro-benchmarks"
 puts "ruby #{RUBY_VERSION}\n\n"
 
 cache = Argos::Domain::Caching::BlocklistCache.new(ttl: 60)
